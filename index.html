@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slate - Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: SLATE family tool - quiet, square, architectural; same palette and type as SLATE Assemble.
+   IDEA: a product submittal folder that is reviewed, questioned, then turned into a Revit family script.
+   PICTURE: the working tool itself - type selector, drop tray, assessment, open decisions, live Dynamo code.
+   COLOUR/TYPE: white + slate #4a6e7e primary, brass #c4914a accent; Montserrat titles, IBM Plex Sans/Mono.
+   LAYOUT: masthead, library column | product sheet in workflow order, status bar. Stacks under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14191c);--s2:light-dark(#f6f8f9,#1b2226);--s3:light-dark(#eef1f3,#222b30);
+--line:light-dark(#e4e8eb,#2c363c);--line2:light-dark(#d3dadf,#3a464d);
+--fg:light-dark(#1a1a1a,#e8ecee);--logo:light-dark(#2b2b2b,#efe9dc);--sub:light-dark(#55656d,#a9b6bc);--muted:light-dark(#7f8e95,#87969c);
+--panel:light-dark(#eef0f2,#1e262a);--olive:light-dark(#6b7a3a,#8a9a52);--olivedk:light-dark(#57642f,#9cad60);--ok:light-dark(#3f8f6b,#6cc29a);--slate:light-dark(#4a6e7e,#7fa6b7);--slatedk:light-dark(#3c5a67,#93b6c5);--brass:#c4914a;--onacc:light-dark(#fff,#0f1416);--warn:light-dark(#b4442f,#e08a74);
+--fd:"Montserrat","Segoe UI",system-ui,sans-serif;--fb:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--fm:"IBM Plex Mono",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--fb);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--slate);outline-offset:2px}[hidden]{display:none!important}
+.btn{background:var(--slate);color:var(--onacc);border:0;padding:9px 15px;font-weight:600;font-size:13px;min-height:38px}.btn:hover{background:var(--slatedk)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line2)}.btn.ghost:hover{background:var(--s2)}.btn:disabled{opacity:.45;cursor:default}
+.panel{border:1px solid var(--line2);display:grid}.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-bottom:1px solid var(--line2);background:var(--s2)}
+.ph h2{margin:0;font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase}.ph small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.pb{padding:16px;display:grid;gap:14px}
+.empty{padding:14px;color:var(--muted);font-size:13px}
+
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#pv.none [data-need]{display:none!important}
+.gp{background:var(--panel);border:0}.gp>.ph{background:transparent;border-bottom:0;padding-bottom:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.mast{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:14px 8px;padding-left:max(clamp(16px,3vw,48px),calc((100% - 1560px)/2));padding-right:max(clamp(16px,3vw,48px),calc((100% - 1560px)/2));position:sticky;top:0;background:var(--bg);z-index:20}
+.mast .btn{min-height:34px;padding:6px 12px}
+.logo{height:21px;width:auto;display:block;color:var(--logo)}
+.mast .right{display:flex;gap:12px;align-items:center}
+.sync{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync.on i{background:#3f8f6b}.sync.warn i{background:var(--brass)}
+@media(max-width:520px){.logo{height:17px}}
+</style>
+<header class="mast">
+  <svg class="logo" viewBox="6 8 367 34" role="img" aria-label="Slate - Model by ai3">
+    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter">
+      <path d="M32,16.4 H13.85 A4.05,4.05 0 0 0 13.85,24.5 H27.15 A4.05,4.05 0 0 1 27.15,32.6 H9"/><path d="M40.2,15.2 V32.6 H63"/><path d="M72,33.8 L85.5,15.6 L99,33.8"/>
+      <path d="M107,16.4 H133 M120,16.4 V33.8"/><path d="M163,16.4 H141.2 V32.6 H163 M141.2,24.5 H160"/>
+      <rect x="171.5" y="10.5" width="135" height="28" rx="14" stroke-width="1.1"/>
+      <g stroke-width="1"><path d="M197.3,29 V20 L201.8,25.5 L206.3,20 V29"/><circle cx="221.8" cy="24.5" r="4.5"/><path d="M237.3,20 V29 H240.8 A4.5,4.5 0 0 0 240.8,20 Z"/><path d="M263.3,20 H256.3 V29 H263.3 M256.3,24.5 H262"/><path d="M274.3,20 V29 H280.8"/></g>
+    </g>
+    <g fill="none" stroke="var(--muted)" stroke-width="1" stroke-linecap="round">
+      <path d="M323,27 V37"/><circle cx="326.25" cy="33.75" r="3.25"/><path d="M333,30.5 V33.5 A3.25,3.25 0 0 0 339.5,33.5 V30.5 M339.5,33.5 V38.5 A3.25,3.25 0 0 1 333.6,40"/>
+      <circle cx="352" cy="33.75" r="3.25"/><path d="M355.25,30.5 V37"/><path d="M360,30.5 V37 M360,28 V28.2"/><path d="M364.2,27.6 H369.6 L366.6,31.3 A2.9,2.9 0 1 1 363.9,35.3"/>
+    </g>
+  </svg>
+  <div class="right"><span class="sync" id="sync"><i></i><span>Connecting…</span></span><button class="btn ghost" id="newBtn">New product</button></div>
+</header>
+
+<style>
+.gut{padding-left:max(clamp(16px,3vw,48px),calc((100% - 1560px)/2));padding-right:max(clamp(16px,3vw,48px),calc((100% - 1560px)/2))}
+.sheet{padding-block:8px 36px;display:grid;gap:18px;align-content:start;width:100%}
+.label{font:600 11px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0}
+.dash{display:grid;gap:18px;grid-template-columns:minmax(0,1.25fr) minmax(0,1.75fr);align-items:start}.dash>.col{display:grid;gap:18px;align-content:start;min-width:0}
+@media(max-width:1000px){.dash{grid-template-columns:minmax(0,1fr)}}
+/* product images: dark stage like Assemble's renderings */
+.d-hero{position:relative;overflow:hidden;background:#2a2f33;width:100%;height:clamp(260px,30vw,480px)}
+.hero-stage{position:absolute;inset:0}.hero-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}.hero-stage img.on{opacity:1}
+.hero-empty{position:absolute;inset:14px;border:1px dashed rgba(255,255,255,.35);display:grid;place-content:center;justify-items:center;gap:6px;color:#e9edf0;text-align:center;padding:16px}
+.hero-empty b{font:500 16px var(--fd);letter-spacing:.04em}.hero-empty span{font-size:12px;color:#b9c3ca}
+.hero-empty .btn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);margin-top:6px}.hero-empty .btn:hover{background:rgba(255,255,255,.08)}
+.d-hero.over{outline:3px solid var(--brass);outline-offset:-3px}
+.hero-bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:26px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;font-size:12px}
+.hero-dots{display:flex;gap:6px}.hero-dots button{width:9px;height:9px;border-radius:50%!important;border:0;background:rgba(255,255,255,.5);padding:0}.hero-dots button.on{background:#fff}
+.hero-bar .btn{background:rgba(255,255,255,.92);color:var(--fg);border:0;min-height:32px;padding:6px 12px}
+/* top band: product, type tiles, assess */
+.topband{display:grid;gap:12px}
+.projrow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.75fr);gap:18px;align-items:end}
+.projhead{display:grid;gap:8px}
+@media(max-width:1000px){.projrow{grid-template-columns:minmax(0,1fr)}}
+/* project block */
+.d-proj{display:grid;gap:14px;align-content:start}
+.projpick select{width:100%;font:500 22px/1.2 var(--fd);color:var(--fg);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%234a6e7e' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 6px center;border:0;padding:4px 40px 4px 0;appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+.projpick select:hover{color:var(--slate)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{font-size:11px;padding:3px 9px;border-radius:999px!important;border:1px solid var(--line2);color:var(--sub);letter-spacing:.06em;white-space:nowrap}
+.chip.ready{border-color:var(--ok);color:var(--ok)}.chip.stale,.chip.open{border-color:var(--brass);color:var(--brass)}
+.namef{display:grid;gap:4px}.namef label{font-size:12px;color:var(--sub)}
+.namef input{border:1px solid var(--line2);background:var(--bg);padding:8px 10px;font-size:15px;min-height:40px;width:100%}.namef input:focus{border-color:var(--slate);outline:none}
+.linkbtn{background:none;border:0;padding:0;color:var(--slate);text-decoration:underline;text-underline-offset:2px;font-size:12px;min-height:28px}
+.linkbtn.armed{color:var(--warn);font-weight:600}
+/* object types as Assemble tool tiles */
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:800px){.types{grid-template-columns:minmax(0,1fr)}}
+.types label{position:relative;cursor:pointer;min-height:76px;padding:11px 13px;background:var(--bg);border:1px solid var(--line2);display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;transition:border-color .15s,box-shadow .15s}
+.types label:hover{border-color:var(--slate);box-shadow:0 4px 14px rgba(74,110,126,.14)}
+.types input{position:absolute;opacity:0;pointer-events:none}
+.types label:has(input:checked){border-color:var(--slate);box-shadow:inset 3px 0 0 var(--slate)}
+.types label:has(input:focus-visible){outline:2px solid var(--slate);outline-offset:2px}
+.types svg{grid-row:1/4;width:30px;height:30px;stroke:var(--slate);fill:none;stroke-width:1.4}
+.types .t-kind{font:600 9px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.types .t-kind .st{color:var(--ok)}.types .t-kind .sug{color:var(--brass)}
+.types .t-name{font:500 13px/1.3 var(--fd);letter-spacing:.06em;text-transform:uppercase}
+.types .t-hint{font-size:11px;color:var(--muted);line-height:1.35}
+/* sources register, like Current files */
+.d-files{display:grid;gap:10px;align-content:start}
+.files-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.files-head small{color:var(--muted);font-size:12px}
+.register{display:grid;border:1px solid var(--line2);background:var(--bg)}
+.row{display:grid;grid-template-columns:34px minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 10px;min-height:34px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.code{font:500 11px var(--fm);color:var(--brass)}
+.row .nm{background:none;border:0;padding:4px 0;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:30px}.row .nm:hover{color:var(--slate);text-decoration:underline}
+.row .fn{font:12px var(--fm);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowinfo{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.row .x{background:none;border:0;color:var(--muted);font-size:15px;line-height:1;min-width:28px;min-height:28px}.row .x:hover{color:var(--fg)}
+.row.empty-row{grid-template-columns:minmax(0,1fr);color:var(--muted);font:12px var(--fm);padding:9px 12px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.addrow .linkrow{display:flex;gap:8px;flex:1 1 280px}.addrow .linkrow input{flex:1;border:1px solid var(--line2);background:var(--bg);padding:8px 10px;font-size:14px;min-height:40px}
+.pastebox{display:flex;gap:10px;align-items:center;border:1px dashed var(--line2);background:var(--bg);padding:5px 12px;cursor:text;min-height:40px}
+.pastebox svg{width:20px;height:20px;stroke:var(--slate);fill:none;stroke-width:1.5;flex:none}
+.pastebox b{display:block;font:600 12px var(--fd);letter-spacing:.04em}.pastebox small{display:block;font-size:11px;color:var(--muted)}
+.pastebox:hover{border-color:var(--slate)}.pastebox:focus{outline:none;border-style:solid;border-color:var(--slate);background:color-mix(in srgb,var(--slate) 8%,var(--bg))}
+.pastebox:focus small{color:var(--slate)}.pastebox.got{border-color:var(--ok)}
+.files-drop.over .register{outline:2px dashed var(--slate);outline-offset:2px}
+.asbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);padding:14px 16px}
+.asbar b{font:600 13px var(--fd);letter-spacing:.14em;text-transform:uppercase}.asbar small{display:block;color:var(--sub);font-size:12px;max-width:70ch;margin-top:2px}
+.asbar .btn{min-width:150px}
+.asbar>div{flex:1 1 220px}
+.barin{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding:10px 16px 0}
+.barin select{border:1px solid var(--line2);background:var(--bg);padding:8px;font-size:14px;min-height:38px}
+#codePanel>.barin{padding:12px 16px;border-bottom:1px solid var(--line2);background:var(--s2)}
+.aspanel:not([open])>summary{padding-bottom:13px}
+.aspanel[open]>summary{border-bottom:0}
+.srcbox{border:1px solid var(--line2);padding:14px;background:var(--bg)}
+.btn.olive{background:var(--olive);color:#fff}.btn.olive:hover{background:var(--olivedk)}
+.sh{display:flex;align-items:center;gap:14px;min-width:0;flex:1 1 320px}
+.stepn{font:500 34px/1 var(--fd);color:var(--slate);min-width:26px;text-align:center;flex:none}
+
+</style>
+<main class="sheet gut" id="sheet">
+  <div id="pv" style="display:grid;gap:18px">
+  <section class="topband" aria-label="Product">
+    <div class="projrow">
+      <div class="projhead"><div class="projpick"><label class="vh" for="pick">Product</label><select id="pick"></select></div>
+        <div class="meta" data-need><span class="chip" id="chip">New</span><button class="linkbtn" id="clearBtn" type="button">Clear all fields</button><button class="linkbtn" id="delBtn" type="button">Delete product</button></div></div>
+      <div class="namef" data-need><label for="pname">Product name</label><input id="pname" placeholder="Product name"></div>
+    </div>
+    <p class="label" data-need>What are you building?</p>
+    <div class="types" id="types" data-need role="radiogroup" aria-label="What are you building?"></div>
+  </section>
+  <div class="dash">
+   <div class="col srcbox" aria-label="Sources">
+    <div class="asbar" data-need><div><b>Assess sources</b><small id="asSub">Reads the sources below and fills in the specifications, materials, notes and family template. You can adjust anything it finds.</small></div><button class="btn olive" id="asBtn">Assess sources</button></div>
+    <section class="d-hero" id="hero" aria-label="Product images">
+      <div class="hero-stage" id="heroStage"></div>
+      <div class="hero-empty" id="heroEmpty"><b id="heroTitle">Drop product photos or cut sheets</b><span>JPG, PNG or PDF · or a link to the product page</span><button class="btn" id="browse2" type="button">Choose files</button></div>
+      <div class="hero-bar" id="heroBar" hidden><div class="hero-dots" id="heroDots"></div><span id="heroCap" class="vh"></span><button class="btn" id="browse3" type="button">Add files</button></div>
+    </section>
+
+    <section class="d-files files-drop" id="tray" aria-label="Sources" data-need>
+      <div class="files-head"><p class="label">Sources</p><small id="srcCount">PDFs, images and links for this product</small></div>
+      <div class="register" id="srcs"></div>
+      <div class="addrow">
+        <div class="pastebox" id="pastebox" tabindex="0" role="button" aria-label="Paste an image from the clipboard: click here, then press Control V"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17"/><path d="M9 4V2h6v2"/><path d="M9 11h6M9 15h4"/></svg><span><b>Paste image</b><small id="pasteHint">Click here, then Ctrl+V</small></span></div>
+        <button class="btn ghost" id="browse" type="button">Browse files</button><input type="file" id="file" multiple accept=".pdf,application/pdf,image/*" hidden>
+        <form class="linkrow" id="linkForm"><input id="linkIn" type="url" placeholder="https://manufacturer.com/product-page" aria-label="Website link"><button class="btn ghost">Add link</button></form>
+      </div>
+    </section>
+
+   </div>
+   <div class="col">
+
+    <details class="panel gp aspanel" id="asPanel" data-need>
+      <summary class="ph"><div class="sh"><span class="stepn" aria-hidden="true">1</span><div><h2>Assessment details</h2><small id="asDet">Family template, dimensions and parts found in the sources.</small></div></div><span class="cs" id="asSum">Not assessed yet</span></summary>
+      <div class="pb" id="assess"><div class="empty" style="padding:0">Click Assess sources at the top to see the suggested template, dimensions and parts.</div></div>
+    </details>
+    <div class="d-spec" data-need>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.exp{display:flex;gap:14px}
+#spec{gap:0;padding-top:4px;padding-bottom:4px}
+.aspanel>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:18px minmax(0,auto) minmax(0,1fr);align-items:center;gap:10px;padding-bottom:13px}
+.aspanel>summary::-webkit-details-marker{display:none}
+.aspanel>summary::before{content:"";width:8px;height:8px;border-right:1.6px solid var(--slate);border-bottom:1.6px solid var(--slate);transform:rotate(-45deg);transition:transform .15s;justify-self:center}
+.aspanel[open]>summary::before{transform:rotate(45deg)}
+.aspanel>summary .cs{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.aspanel>summary:hover h2{color:var(--slate)}
+.aspanel .assess-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:700px){.aspanel .assess-grid{grid-template-columns:minmax(0,1fr)}.aspanel>summary{grid-template-columns:18px minmax(0,1fr)}.aspanel>summary .cs{grid-column:2;text-align:left}}
+details.cat{border-top:1px solid var(--line)}details.cat:first-child{border-top:0}
+details.cat>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:18px minmax(0,auto) minmax(0,1fr);gap:10px;align-items:center;padding:13px 0;min-height:48px}
+details.cat>summary::-webkit-details-marker{display:none}
+details.cat>summary::before{content:"";width:8px;height:8px;border-right:1.6px solid var(--slate);border-bottom:1.6px solid var(--slate);transform:rotate(-45deg);transition:transform .15s;justify-self:center}
+details.cat[open]>summary::before{transform:rotate(45deg)}
+details.cat>summary .ct{font:600 12px var(--fd);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+details.cat>summary .cs{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+details.cat>summary:hover .ct{color:var(--slate)}
+details.cat>.cb{display:grid;gap:12px;padding:2px 0 18px 28px}
+@media(max-width:600px){details.cat>.cb{padding-left:0}details.cat>summary{grid-template-columns:18px minmax(0,1fr)}details.cat>summary .cs{grid-column:2;text-align:left}}
+.dual{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:center}.dual span{font-size:12px;color:var(--muted)}
+.auto.usr{color:var(--slate)}.rev{background:none;border:0;padding:2px 0;color:var(--slate);font-size:12px;text-decoration:underline;text-underline-offset:2px;text-align:left;justify-self:start;min-height:24px}
+.f{display:grid;gap:5px;align-content:start}.f label{font-size:12px;color:var(--sub)}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line2);background:var(--bg);padding:8px 10px;font-size:15px;min-height:40px}
+.f textarea{min-height:64px;resize:vertical}.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--slate);outline:none}
+.f.wide{grid-column:1/-1}
+.sub{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:12px}
+.toggle{display:flex;align-items:center;gap:10px;font:500 13px var(--fd);letter-spacing:.04em;cursor:pointer;width:fit-content;min-height:32px}
+.toggle input{width:18px;height:18px;accent-color:var(--slate)}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.auto{font:600 9.5px var(--fd);letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin-left:6px}
+.f.af input,.f.af select{border-color:color-mix(in srgb,var(--brass) 55%,var(--line2))}
+.opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.opts label{border:1px solid var(--line2);padding:6px 11px;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center;min-height:36px}
+.opts label:has(input:checked){border-color:var(--slate);background:var(--slate);color:var(--onacc)}
+.opts input[type=radio]{position:absolute;opacity:0;pointer-events:none}.opts label:has(input:focus-visible){outline:2px solid var(--slate)}
+.mats{width:100%;border-collapse:collapse}.mats th{font:600 10.5px var(--fd);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 6px 6px}
+.mats td{padding:4px 6px;vertical-align:middle;border-top:1px solid var(--line)}
+.mats input[type=text]{width:100%;border:1px solid var(--line2);background:var(--bg);padding:7px 9px;font-size:14px;min-height:38px}
+.mats input[type=color]{width:44px;height:38px;border:1px solid var(--line2);background:var(--bg);padding:2px;cursor:pointer}
+.mats .x{background:none;border:0;color:var(--muted);font-size:18px;min-width:32px;min-height:32px}.mats .x:hover{color:var(--fg)}
+.mats td.c{width:56px}.mats td.r{width:40px}
+@media(max-width:700px){.mats thead{display:none}.mats tr{display:grid;grid-template-columns:minmax(0,1fr) 56px 40px;border-top:1px solid var(--line);padding:6px 0}.mats td{border:0}.mats td.p,.mats td.fin{grid-column:1/-1}}
+</style>
+      <details class="panel aspanel" id="specPanel" open>
+      <summary class="ph"><div class="sh"><span class="stepn" aria-hidden="true">2</span><div><h2 id="specTitle">Specifications</h2><small>Open a section to review or change it. Your entries override what the software reads from the sources.</small></div></div><span class="cs" id="specSum"></span></summary>
+      <div class="exp barin"><button class="linkbtn" id="expAll" type="button">Expand all</button><button class="linkbtn" id="colAll" type="button">Collapse all</button></div>
+      <div class="pb" id="spec"></div>
+    </details>
+    </div>
+    <details class="panel gp aspanel" id="decPanel" data-need open>
+      <summary class="ph"><div class="sh"><span class="stepn" aria-hidden="true">3</span><div><h2>Open decisions</h2><small id="decSub">Questions the software couldn't settle from the sources. Answer them before the code is written.</small></div></div><span class="cs"></span></summary>
+      <div class="pb"><div class="barin" style="padding:0;justify-content:flex-start"><button class="btn ghost" id="acceptAll" hidden>Accept suggested answers</button></div><div class="decs" id="decs"><div class="empty" style="padding:0">Run the assessment to see what needs your call.</div></div></div>
+    </details>
+   </div>
+  </div>
+<style>
+.assess-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1000px){.assess-grid{grid-template-columns:minmax(0,1fr)}}
+.tcard{border:1px solid var(--slate);padding:14px 16px;display:grid;gap:8px;background:color-mix(in srgb,var(--slate) 5%,var(--bg))}
+.tcard .tn{font:500 18px var(--fd);letter-spacing:.02em}.tcard p{margin:0;color:var(--sub);font-size:13px}
+.tcard select{border:1px solid var(--line2);background:var(--bg);padding:7px 9px;font-size:14px;min-height:38px;width:100%}
+.banner{border:1px solid var(--brass);padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px}
+.mini{width:100%;border-collapse:collapse;font-size:13px}.mini td,.mini th{padding:7px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.mini th{font:600 10.5px var(--fd);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-top:0}.mini td.n{font-family:var(--fm);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{border:1px solid var(--line2);padding:3px 8px;font-size:12px;background:var(--bg)}
+.sec-t{font:600 11px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+</style>
+
+
+<style>
+.decs{display:grid;gap:10px}
+.dec{border:1px solid var(--line2);padding:12px 14px;display:grid;gap:8px;background:var(--bg)}
+.dec.done{border-left:3px solid var(--slate)}.dec.todo{border-left:3px solid var(--brass)}
+.dec .q{font-weight:500;font-size:14px}.dec .why{font-size:12px;color:var(--muted)}
+.opts em{font-style:normal;font:600 9.5px var(--fd);letter-spacing:.1em;text-transform:uppercase;color:var(--brass)}
+.opts label:has(input:checked) em{color:var(--onacc)}
+.opts .other{border:1px solid var(--line2);background:var(--bg);padding:6px 9px;font-size:14px;min-height:36px;flex:1 1 180px}
+</style>
+
+<style>
+pre#code{margin:0;padding:16px 18px;font:12.5px/1.6 var(--fm);white-space:pre;overflow:auto;max-height:620px;min-height:160px;background:var(--bg);tab-size:4}
+pre#code.wait{color:var(--muted);white-space:pre-wrap}
+.cf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line2);background:var(--s2)}
+.refine{display:flex;gap:8px;flex:1 1 380px}.refine input{flex:1;border:1px solid var(--line2);background:var(--bg);padding:8px 10px;font-size:15px}
+.hist{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.hist button{background:none;border:1px solid var(--line2);padding:4px 8px;font:12px var(--fm);color:var(--sub);min-height:30px}.hist button.cur{border-color:var(--slate);color:var(--slate)}
+.ph select{border:1px solid var(--line2);background:var(--bg);padding:8px;font-size:14px;min-height:38px}
+details.howto{border:1px solid var(--line);padding:12px 16px;background:var(--s2)}
+details.howto summary{cursor:pointer;font:600 12px var(--fd);letter-spacing:.12em;text-transform:uppercase}
+details.howto ol{margin:10px 0 0;padding-left:20px;color:var(--sub);line-height:1.7}
+</style>
+    <details class="panel aspanel" id="codePanel" data-need open>
+      <summary class="ph"><div class="sh"><span class="stepn" aria-hidden="true">4</span><div><h2>Dynamo Python script</h2><small id="codeSub">One Python Script node. Builds the family from everything above.</small></div></div><span class="cs"></span></summary>
+      <div class="barin"><select id="detail" aria-label="Detail level"><option value="high">High detail</option><option value="medium">Medium detail</option><option value="simple">Simple massing</option></select>
+        <button class="btn" id="genBtn">Generate code</button><button class="btn ghost" id="stopBtn" hidden>Stop</button></div>
+      <pre id="code" class="wait">No code yet.</pre>
+      <div class="cf">
+        <form class="refine" id="refForm"><input id="refIn" placeholder="Refine: e.g. the node shows an error… / make the ribs thinner" aria-label="Refine the script"><button class="btn ghost" id="refBtn">Refine</button></form>
+        <div style="display:flex;gap:8px"><button class="btn ghost" id="copyBtn">Copy code</button><button class="btn ghost" id="dlBtn" hidden>Download .py</button></div>
+      </div>
+      <div class="cf" style="border-top:1px solid var(--line)"><div class="hist" id="hist"></div></div>
+    </details>
+    <details class="howto" data-need><summary>How to run it in Dynamo</summary><ol>
+      <li>In Revit: File → New → Family, using the suggested template (start a fresh family each time).</li>
+      <li>Manage tab → Dynamo → New. Set the run mode (bottom-left) to <b>Manual</b>.</li>
+      <li>Right-click the canvas, search <b>Python Script</b>, add it. Double-click it, delete the sample code, paste this script, choose CPython3 or IronPython2, Save.</li>
+      <li>Optional: add a <b>Watch</b> node connected to OUT. Click <b>Run</b> once, then read the Watch for any manual steps.</li>
+      <li>Check the 3D view and save the family. If the node turns yellow, paste the error into Refine.</li></ol></details>
+  </div>
+</main>
+
+<style>
+.status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px clamp(16px,3vw,40px);background:var(--s2);border-top:1px solid var(--line2);font-size:12px;color:var(--sub)}
+.clock{font-family:var(--fm);color:var(--fg)}
+.scrim{position:fixed;inset:0;background:rgba(20,30,36,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.modal{width:min(980px,100%);max-height:90vh;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);border:1px solid var(--line2)}
+.modal header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line2)}
+.modal header b{font:500 14px var(--fd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal .mb{overflow:auto;padding:16px;display:grid;gap:12px;justify-items:center;background:var(--s3)}.modal .mb img{max-width:100%;height:auto;display:block;background:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--fg);color:var(--bg);padding:10px 16px;font-size:13px;font-weight:500;z-index:60;max-width:calc(100% - 32px)}
+</style>
+<footer class="status"><span>Slate - Model · Revit family code from product sources</span><span class="clock" id="clock"></span></footer>
+<div class="scrim" id="scrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><header><b id="mTitle"></b><span style="display:flex;gap:8px"><a class="btn ghost" id="mOpen" target="_blank" rel="noopener" style="text-decoration:none">Open</a><button class="btn ghost" id="mClose">Close</button></span></header><div class="mb" id="mBody"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- object types ---------- */
+const F=(k,l,t,o)=>({k,l,t:t||'num',o});
+const W=F('w','Width (in)'),D=F('d','Depth (in)'),H=F('h','Height (in)');
+const TYPES={
+  lighting:{label:'Lighting Fixture',hint:'Pendants, sconces, ceiling, floor and table lamps',icon:'<path d="M12 2v7"/><path d="M5 16a7 7 0 0 1 14 0z"/><path d="M10 19h4"/>',
+    templates:['Lighting Fixture.rft','Lighting Fixture ceiling based.rft','Lighting Fixture wall based.rft'],
+    fields:[F('mount','Mounting','sel',['Pendant','Ceiling flush / semi-flush','Wall sconce','Floor lamp','Table lamp']),F('w','Width / Ø (in)'),D,H,F('lumens','Lumens'),F('kelvin','Color temp (K)')]},
+  furniture:{label:'Furniture',hint:'Seating, tables, storage, desks',icon:'<path d="M7 3v10h10V3"/><path d="M5 13h14v3H5z"/><path d="M6 16v5M18 16v5"/>',
+    templates:['Furniture.rft','Furniture System.rft','Casework.rft'],
+    fields:[W,D,H,F('seat','Seat / work-surface height (in)'),F('mats','Main materials','text')]},
+  decor:{label:'Decor',hint:'Vases, objects, mirrors, accessories',icon:'<path d="M9 3h6"/><path d="M10 3c0 3-4 5-4 10a6 6 0 0 0 12 0c0-5-4-7-4-10"/>',
+    templates:['Generic Model.rft','Furniture.rft','Generic Model face based.rft','Generic Model wall based.rft'],
+    fields:[W,D,H,F('place','Placed on','sel',['Table / shelf','Floor','Wall','Ceiling'])]}
+};
+const BULBS=['A19 standard','G25 globe','G40 large globe','ST64 Edison','BR30 flood','PAR30','B11 candelabra','T10 tube','Custom size'];
+const ALLT=[...new Set(Object.values(TYPES).flatMap(t=>t.templates))];
+
+const S={open:new Set(['general']),products:[],sel:null,db:null,assets:null,sample:null,dl:null,filter:'',busy:null,thumbs:{},sig:''};
+const ICON={pdf:'<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>',link:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>'};
+$('#types').innerHTML=Object.entries(TYPES).map(([k,t])=>`<label><input type="radio" name="otype" value="${k}"><svg viewBox="0 0 24 24">${t.icon}</svg><span class="t-kind"><span>Family type</span><span><span class="sug" data-sug="${k}" hidden>Suggested </span><span class="st" data-sel="${k}" hidden>Selected</span></span></span><span class="t-name">${t.label}</span><span class="t-hint">${t.hint}</span></label>`).join('');
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3400)}
+function setSync(c,t){const s=$('#sync');s.className='sync '+c;s.lastElementChild.textContent=t}
+const tick=()=>{const d=new Date();$('#clock').textContent=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'  '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};tick();setInterval(tick,15000);
+
+/* ---------- storage ---------- */
+function loadLocal(){try{S.products=JSON.parse(localStorage.getItem('slate-model-2')||'[]')}catch(e){S.products=[]}}
+function saveLocal(){try{localStorage.setItem('slate-model-2',JSON.stringify(S.products.map(p=>({...p,sources:(p.sources||[]).filter(s=>!s.local)}))))}catch(e){}}
+const q={};
+function save(id,patch){
+  const p=S.products.find(x=>x.id===id);if(!p)return;patch.updated=Date.now();
+  for(const k in patch)p[k]=(patch[k]&&typeof patch[k]==='object'&&!Array.isArray(patch[k])&&p[k]&&typeof p[k]==='object')?{...p[k],...patch[k]}:patch[k];
+  if(S.db)q[id]=(q[id]||Promise.resolve()).then(()=>S.db.doc('products/'+id).update(patch)).catch(e=>toast('Could not save: '+(e.message||e.code)));
+  else saveLocal();
+  render();
+}
+const blank=name=>({name:name||'Untitled product',type:'',f:{},light:{bulbOn:false,bulbType:'A19 standard',finish:'Clear',filament:false,count:1,place:'Auto from photos',canopy:'none',shape:'Round',cw:'5',cl:'',ch:'1',cordLen:'36'},
+  fsrc:{},found:{},mats:[],matsUser:false,sources:[],template:'',assess:null,code:'',codeAt:0,srcAt:0,history:[],created:Date.now(),updated:Date.now()});
+async function createProduct(name){
+  const id=rid(),p=blank(name);S.products.unshift({id,...p});S.sel=id;
+  if(S.db){try{await S.db.doc('products/'+id).set(p)}catch(e){toast('Could not create: '+(e.message||e.code))}}else saveLocal();
+  render(true);return id;
+}
+const cur=()=>S.products.find(p=>p.id===S.sel);
+
+/* ---------- sources ---------- */
+const kindOf=f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?'pdf':/^image\//.test(f.type)?'image':null;
+const size=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+async function addFiles(files,id){
+  const add=[];
+  for(const f of files){
+    const k=kindOf(f);if(!k){toast(f.name+' skipped: only PDFs and images');continue}
+    const s={id:rid(),kind:k,name:f.name,size:f.size,at:Date.now()};
+    if(S.assets){try{setSync('warn','Uploading '+f.name+'…');const a=await S.assets.upload(f);s.assetId=a.id;s.url=a.url||('/_blob/'+a.id)}catch(e){toast('Upload failed: '+(e.message||e.code));continue}}
+    else{s.url=URL.createObjectURL(f);s.local=true}
+    add.push(s);
+  }
+  syncLabel();const p=S.products.find(x=>x.id===id);
+  if(add.length&&p){save(id,{sources:[...(p.sources||[]),...add],srcAt:Date.now()});toast(add.length+' added to '+p.name)}
+}
+function addLink(url,id){
+  url=String(url||'').trim().split(/\s+/)[0];
+  if(!/^https?:\/\/[^\s]+\.[^\s]+/i.test(url)){toast('That doesn\'t look like a web link');return false}
+  const p=S.products.find(x=>x.id===id);if(!p)return false;
+  let name=url;try{const u=new URL(url);name=u.hostname.replace(/^www\./,'')+(u.pathname.length>1?u.pathname:'')}catch(e){}
+  save(id,{sources:[...(p.sources||[]),{id:rid(),kind:'link',name,url,at:Date.now()}],srcAt:Date.now()});return true;
+}
+async function fromTransfer(dt,id,create){
+  const files=[...(dt.files||[])];
+  const url=((dt.getData&&(dt.getData('text/uri-list')||dt.getData('text/plain')))||'').split('\n').find(l=>/^https?:/i.test(l.trim()));
+  if(!files.length&&!url)return;
+  if(create||!id)id=await createProduct(files.length?files[0].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '):'New product');
+  if(files.length)await addFiles(files,id);else addLink(url,id);
+}
+
+/* ---------- pdf.js on the main thread ---------- */
+let pdfP;
+function pdfLib(){
+  if(!pdfP){const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    pdfP=load(B+'pdf.min.js').then(()=>load(B+'pdf.worker.min.js')).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';return pdfjsLib})}
+  return pdfP;
+}
+async function pdfPages(url,max,width){
+  const lib=await pdfLib();const doc=await lib.getDocument({url}).promise;const out=[];
+  for(let i=1;i<=Math.min(max,doc.numPages);i++){const pg=await doc.getPage(i);const v=pg.getViewport({scale:width/pg.getViewport({scale:1}).width});
+    const c=document.createElement('canvas');c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise;out.push(c)}
+  return out;
+}
+async function pdfThumb(url){if(S.thumbs[url])return;S.thumbs[url]='pending';try{const[c]=await pdfPages(url,1,320);S.thumbs[url]=c.toDataURL('image/jpeg',.8);renderHero()}catch(e){S.thumbs[url]='fail'}}
+
+/* ---------- status ---------- */
+function decState(p){const d=p.assess?.decisions||[];const done=d.filter(x=>x.answer).length;return{n:d.length,done,open:d.length-done}}
+function status(p){
+  if(p.code&&(p.srcAt||0)>(p.codeAt||0))return['stale','Sources changed'];
+  if(p.code)return['ready','Code ready'];
+  if(!p.assess)return['','Needs assessment'];
+  const d=decState(p);if(d.open)return['open',d.open+' decision'+(d.open>1?'s':'')+' open'];
+  return['ready','Ready for code'];
+}
+
+/* ---------- render: list ---------- */
+function renderList(){
+  const sel=$('#pick');
+  sel.innerHTML=(S.products.length?S.products.map(p=>{const[,t]=status(p);return `<option value="${esc(p.id)}"${p.id===S.sel?' selected':''}>${esc(p.name)}</option>`}).join(''):'<option value="">No products yet</option>')+'<option value="__new">+ New product</option>';
+  document.querySelectorAll('[data-sel]').forEach(x=>x.hidden=x.dataset.sel!==(cur()?.type));
+}
+/* ---------- render: sources ---------- */
+let heroI=0,heroT;
+function heroImages(p){return (p?.sources||[]).filter(s=>s.kind==='image'||(s.kind==='pdf'&&S.thumbs[s.url]&&S.thumbs[s.url].startsWith('data:'))).map(s=>({src:s.kind==='image'?s.url:S.thumbs[s.url],name:s.name}))}
+function renderHero(){
+  const p=cur(),imgs=heroImages(p),st=$('#heroStage');
+  $('#heroEmpty').hidden=!!imgs.length;$('#heroBar').hidden=!imgs.length;
+  $('#heroTitle').textContent=p?'Drop product photos or cut sheets':'Drop photos or a cut sheet to start a product';
+  const key=imgs.map(i=>i.src).join('|');
+  if(st.dataset.key!==key){st.dataset.key=key;st.innerHTML=imgs.map(i=>`<img src="${esc(i.src)}" alt="${esc(i.name)}">`).join('');heroI=Math.min(heroI,Math.max(0,imgs.length-1))}
+  [...st.children].forEach((im,i)=>im.classList.toggle('on',i===heroI));
+  $('#heroDots').innerHTML=imgs.length>1?imgs.map((_,i)=>`<button class="${i===heroI?'on':''}" data-hi="${i}" aria-label="Show image ${i+1}"></button>`).join(''):'';
+  $('#heroCap').textContent=imgs[heroI]?imgs[heroI].name:'';
+  clearInterval(heroT);if(imgs.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)heroT=setInterval(()=>{heroI=(heroI+1)%imgs.length;renderHero()},5000);
+}
+function renderSources(){
+  const p=cur();renderHero();if(!p)return;const src=p.sources||[];
+  src.filter(s=>s.kind==='pdf'&&!S.thumbs[s.url]).forEach(s=>pdfThumb(s.url));
+  $('#srcCount').textContent=src.length?src.length+' source'+(src.length>1?'s':''):'PDFs, images and links for this product';
+  $('#srcs').innerHTML=src.length?src.map(s=>{
+    const code=s.kind==='image'?'IMG':s.kind==='pdf'?'PDF':'URL';
+    const fn=s.kind==='link'?s.name:(s.name.match(/\.[a-z0-9]+$/i)?s.name.split('.').pop().toUpperCase():'')+(s.size?' · '+size(s.size):'');
+    const when=s.at?new Date(s.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+    return `<div class="row"><span class="code">${code}</span><button class="nm" data-view="${esc(s.id)}" title="${esc(s.name)}">${esc(s.kind==='link'?(s.name.split('/')[0]):s.name)}</button><span class="fn" title="${esc(s.kind==='link'?s.url:s.name)}">${esc(fn)}</span><span class="rowinfo">${esc(when)}${s.local?' · this session only':''}<button class="x" data-rm="${esc(s.id)}" aria-label="Remove ${esc(s.name)}">×</button></span></div>`}).join('')
+    :'<div class="row empty-row">Drop PDF, image or link, or paste an image</div>';
+}
+/* ---------- render: specifications ---------- */
+let FS={},FOUND={};
+const isLen=d=>d&&d.t!=='text'&&d.t!=='sel'&&/\(in\b/.test(d.l);
+const cleanL=l=>l.replace(/\s*\(in\)/,'').replace('(in, ','(');
+const mm=v=>{const n=parseFloat(v);if(!isFinite(n))return'';const m=n*25.4;return String(m>=100?Math.round(m):Math.round(m*10)/10)};
+const fmt=(v,len)=>v===true?'on':v===false?'off':len?v+' in / '+mm(v)+' mm':String(v);
+function tag(k,val){const s=FS[k];if(s==='auto')return'<span class="auto">Found</span>';if(s==='user'&&val!==''&&val!=null)return'<span class="auto usr">User</span>';return''}
+function revert(k,val,len){const fv=FOUND[k];if(FS[k]==='auto'||fv===undefined||fv===''||String(fv)===String(val??''))return'';return `<button type="button" class="rev" data-rev="${k}">${k==='f-notes'?'Revert to the assessment\'s notes':'Revert to found: '+esc(fmt(fv,len))}</button>`}
+const field=(path,def,val)=>{
+  const k=path.replace('.','-'),id='fx-'+k,auto=FS[k]==='auto',len=isLen(def),lab=len?cleanL(def.l):def.l;
+  const inp=def.t==='sel'?`<select id="${id}" data-k="${path}"><option value="">Not sure</option>${def.o.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select>`
+    :len?`<div class="dual"><input id="${id}" data-k="${path}" inputmode="decimal" value="${esc(val)}" aria-label="${esc(lab)} in inches"><span>in</span><input data-mm="${path}" inputmode="decimal" value="${mm(val)}" aria-label="${esc(lab)} in millimetres"><span>mm</span></div>`
+    :`<input id="${id}" data-k="${path}" ${def.t==='num'?'inputmode="decimal"':''} value="${esc(val)}">`;
+  return `<div class="f${def.t==='text'?' wide':''}${auto?' af':''}"><label for="${id}">${esc(lab)}${tag(k,val)}</label>${inp}${revert(k,val,len)}</div>`;
+};
+const canopyMode=L=>L.canopy||(L.canopyOn?'simple':'none');
+function specSig(p){const L=p.light||{};return [p.id,p.type,p.f?.mount,L.bulbOn,L.place,L.bulbType,canopyMode(L),L.shape,(p.mats||[]).length,p.assess?.at||0,JSON.stringify(p.fsrc||{}).length,p.cleared||0].join('|')}
+function matsTable(p){
+  const m=p.mats||[];
+  return `<div style="display:grid;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><p class="hint">Each row becomes a material parameter in the family. Change the finish or colour to suit your project.</p></div><button class="btn ghost" id="addMat" type="button">Add material</button></div>
+  ${m.length?`<table class="mats"><thead><tr><th>Parameter</th><th>Parts</th><th>Finish</th><th>Colour</th><th></th></tr></thead><tbody>${m.map((r,i)=>`<tr>
+    <td class="p"><input type="text" data-mat="${i}" data-mk="param" value="${esc(r.param)}" aria-label="Material parameter name"></td>
+    <td class="p"><input type="text" data-mat="${i}" data-mk="parts" value="${esc(r.parts)}" aria-label="Parts using it"></td>
+    <td class="fin"><input type="text" data-mat="${i}" data-mk="finish" value="${esc(r.finish)}" aria-label="Finish"></td>
+    <td class="c"><input type="color" data-mat="${i}" data-mk="color" value="${/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#cccccc'}" aria-label="Colour"></td>
+    <td class="r"><button class="x" type="button" data-rmmat="${i}" aria-label="Remove material">×</button></td></tr>`).join('')}</tbody></table>`
+    :'<p class="hint">No materials yet. Assess sources to get a suggested list, or add them yourself.</p>'}</div>`;
+}
+function notesField(p){const v=p.f?.notes||'';return `<div class="f wide${FS['f-notes']==='auto'?' af':''}"><label for="fx-f-notes">Modeling notes${tag('f-notes',v)}</label><textarea id="fx-f-notes" data-k="f.notes" rows="4" placeholder="Written by the assessment; add mounting details or anything the photos don't show">${esc(v)}</textarea>${revert('f-notes',v)}</div>`}
+function renderSpec(force){
+  const p=cur();if(!p)return;const sig=specSig(p);FS=p.fsrc||{};FOUND=p.found||{};
+  if(!force&&sig===S.sig){document.querySelectorAll('#spec [data-k],#spec [data-mat],#spec [data-mm]').forEach(el=>{if(el===document.activeElement)return;
+    if(el.dataset.mm){const[a,b]=el.dataset.mm.split('.');el.value=mm((p[a]||{})[b]);return}
+    if(el.dataset.mat!==undefined){const r=(p.mats||[])[+el.dataset.mat];if(r)el.value=r[el.dataset.mk]||(el.type==='color'?'#cccccc':'');return}
+    const[a,b]=el.dataset.k.split('.');const v=(p[a]||{})[b];if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=el.value===(b==='canopy'?canopyMode(p.light||{}):v);else el.value=v??''});return}
+  S.sig=sig;const T=TYPES[p.type];
+  $('#specTitle').textContent=T?T.label+' specifications':'Specifications';
+  $('#specSum').textContent=T?'':'Pick a type first';
+  if(!T){$('#spec').innerHTML='<p class="hint">Pick what you\'re building above, or run the assessment and the software will suggest a type.</p>'+notesField(p);return}
+  const f=p.f||{},L=p.light||{};
+  const anyAuto=keys=>keys.some(k=>FS[k]==='auto');
+  const cat=(key,title,sum,body,keys)=>`<details class="cat" data-cat="${key}"${S.open.has(key)?' open':''}><summary><span class="ct">${title}${keys&&anyAuto(keys)?'<span class="auto">Found</span>':''}</span><span class="cs">${esc(sum)}</span></summary><div class="cb">${body}</div></details>`;
+  const n=v=>v!==undefined&&v!==''&&v!==null;
+  const dims=[f.w&&(p.type==='lighting'?'Ø/W ':'W ')+f.w,f.d&&'D '+f.d,f.h&&'H '+f.h].filter(Boolean).join(' × ');
+  const genSum=[f.mount,dims&&dims+' in',f.lumens&&f.lumens+' lm',f.kelvin&&f.kelvin+' K',f.seat&&'seat '+f.seat+' in',f.place,f.mats].filter(Boolean).join(' · ')||'Not filled in yet';
+  let h=cat('general',p.type==='lighting'?'Fixture':'Size',genSum,`<div class="grid">${T.fields.map(d=>field('f.'+d.k,d,f[d.k])).join('')}</div>`,T.fields.map(d=>'f-'+d.k));
+  if(p.type==='lighting'){
+    const pend=f.mount==='Pendant';
+    let b=`<label class="toggle"><input type="checkbox" data-k="light.bulbOn"${L.bulbOn?' checked':''}>Add bulb(s)${tag('light-bulbOn',L.bulbOn)}</label>${revert('light-bulbOn',L.bulbOn)}`;
+    if(L.bulbOn){b+=`<div class="grid">${field('light.bulbType',{l:'Bulb type',t:'sel',o:BULBS},L.bulbType)}${L.bulbType==='Custom size'?field('light.bulbSize',{l:'Bulb Ø × length (in)',t:'text'},L.bulbSize).replace(' wide',''):''}
+      ${field('light.finish',{l:'Bulb glass',t:'sel',o:['Clear','Frosted','Amber','Smoke']},L.finish)}${field('light.count',{l:'Number of bulbs'},L.count)}
+      ${field('light.place',{l:'Where the bulbs go',t:'sel',o:['Auto from photos','Centered at height','Custom offsets']},L.place)}
+      ${L.place==='Centered at height'?field('light.placeH',{l:'Bulb centre above shade bottom (in)'},L.placeH):''}</div>
+      ${L.place==='Custom offsets'?field('light.offsets',{l:'Bulb centres from fixture centre, x,y,z in inches, one bulb per ";"',t:'text'},L.offsets):''}
+      <label class="toggle" style="font:400 13px var(--fb)"><input type="checkbox" data-k="light.filament"${L.filament?' checked':''}>Show filament (Fine detail only)</label>
+      <p class="hint">Each bulb gets the "Bulb Material" parameter. With more than one bulb, each bulb is a nested family with its own light source.</p>`}
+    h+=cat('bulb','Bulb',L.bulbOn?`${L.count||1} × ${L.bulbType}, ${L.finish} glass`:'No bulb',b,['light-bulbOn','light-bulbType','light-finish','light-count']);
+    const cm=canopyMode(L);
+    let c=`${revert('light-canopy',cm)}<div class="opts" role="radiogroup" aria-label="Canopy">
+      ${[['shown','Include canopy as shown'],['simple','Add simple canopy'],['none','No canopy']].map(([v,l])=>`<label><input type="radio" name="canopy" data-k="light.canopy" value="${v}"${cm===v?' checked':''}>${l}</label>`).join('')}</div>`;
+    if(cm==='shown')c+=`<div class="grid">${field('light.cw',{l:'Diameter / width (in)'},L.cw)}${field('light.ch',{l:'Height (in)'},L.ch)}</div><p class="hint">Modelled to match the canopy in the photos (profile, edges, collar). Sizes are from the sources; adjust if needed.</p>`;
+    if(cm==='simple')c+=`<div class="grid">${field('light.shape',{l:'Canopy shape',t:'sel',o:['Round','Square','Rectangle']},L.shape)}${field('light.cw',{l:L.shape==='Round'?'Diameter (in)':'Width (in)'},L.cw)}${L.shape==='Rectangle'?field('light.cl',{l:'Length (in)'},L.cl):''}${field('light.ch',{l:'Height (in)'},L.ch)}</div>`;
+    if(cm!=='none')c+=`<p class="hint">The canopy gets its own "Canopy Material" parameter${pend?' and sits at the top of the cord':f.mount==='Wall sconce'?' and becomes the wall backplate':''}. Canopy Height is a parameter in the family.</p>`;
+    const csum=cm==='none'?'No canopy':(cm==='shown'?'As shown':'Simple '+String(L.shape||'round').toLowerCase())+(n(L.cw)?' · '+L.cw+' in'+(cm==='simple'&&L.shape==='Rectangle'&&n(L.cl)?' × '+L.cl+' in':'')+(L.shape==='Round'||cm==='shown'?' Ø':''):'')+(n(L.ch)?' · '+L.ch+' in high':'');
+    h+=cat('canopy','Canopy',csum,c,['light-canopy','light-shape','light-cw','light-cl','light-ch']);
+    if(pend)h+=cat('cord','Cord',n(L.cordLen)?L.cordLen+' in ('+mm(L.cordLen)+' mm), adjustable in Revit':'Length not set',`<div class="grid">${field('light.cordLen',{l:'Cord length (in)'},L.cordLen)}</div><p class="hint">Becomes the instance parameter "Cord Length", so each placed fixture can hang at its own drop. The cord is one round cord that stretches with it.</p>`,['light-cordLen']);
+  }
+  const ms=p.mats||[];
+  h+=cat('mats','Materials & finishes',ms.length?ms.length+' · '+ms.map(m=>m.param.replace(/ Material$/,'')).join(', '):'None yet',matsTable(p));
+  const nt=(f.notes||'').replace(/\s+/g,' ').trim();
+  h+=cat('notes','Modeling notes',nt?(nt.length>70?nt.slice(0,70)+'…':nt):'None yet',notesField(p),['f-notes']);
+  $('#spec').innerHTML=h;
+}
+/* ---------- render: assessment ---------- */
+function both(v){const s=String(v||'');const m=s.match(/(-?\d+(?:\.\d+)?)\s*(mm|cm|m\b|in\b|inch|inches|"|ft|feet|')?/i);if(!m)return s;const n=parseFloat(m[1]);const u=(m[2]||'in').toLowerCase();
+  const inch=u==='mm'?n/25.4:u==='cm'?n/2.54:u==='m'?n/0.0254:(u==='ft'||u==='feet'||u==="'")?n*12:n;const r=x=>String(Math.round(x*100)/100);return r(inch)+' in / '+mm(inch)+' mm'+(s.length>m[0].length+2?' ('+s+')':'')}
+function renderAssess(){
+  const p=cur();if(!p)return;const A=p.assess;
+  document.querySelectorAll('[data-sug]').forEach(s=>s.hidden=!(A&&A.type===s.dataset.sug));
+  if(S.busy==='assess')return;
+  if(!A){$('#assess').innerHTML='<div class="empty" style="padding:0">Click Assess sources at the top to see the suggested template, dimensions and parts.</div>';$('#asSub').textContent='Reads the sources below and fills in the specifications, materials, notes and family template. You can adjust anything it finds.';$('#asDet').textContent='Family template, dimensions and parts found in the sources.';$('#asSum').textContent='Not assessed yet';return}
+  const stale=(p.srcAt||0)>A.at;
+  $('#asSub').textContent=stale?'Sources changed since the last assessment. Assess again to update the specifications (your own edits are kept).':'Assessed '+new Date(A.at).toLocaleString()+'. Fields marked "Found" were filled in from the sources; anything you change is kept if you assess again.';
+  $('#asDet').textContent='Assessed '+new Date(A.at).toLocaleString();
+  $('#asSum').textContent=(p.template||A.template||'')+((A.dims||[]).length?' · '+A.dims.length+(A.dims.length>1?' dimensions':' dimension'):'')+((A.parts||[]).length?' · '+A.parts.length+(A.parts.length>1?' parts':' part'):'');
+  const T=TYPES[p.type];const opts=(T?T.templates:ALLT);const tmpl=p.template||A.template;
+  let h='';
+  if(A.type&&p.type&&A.type!==p.type&&TYPES[A.type])h+=`<div class="banner"><span>This looks like <b>${esc(TYPES[A.type].label)}</b>: ${esc(A.typeWhy||'')}</span><button class="btn ghost" data-switch="${esc(A.type)}">Switch to ${esc(TYPES[A.type].label)}</button></div>`;
+  h+=`<div class="assess-grid"><div style="display:grid;gap:14px;align-content:start">
+    <div class="tcard"><div class="sec-t" style="margin:0">Suggested family template</div><div class="tn">${esc(tmpl||'—')}</div><p>${esc(p.template&&p.template!==A.template?'You chose this instead of '+A.template+'.':A.templateWhy||'')}</p>
+      <label class="hint" for="tmplSel">Use a different template</label><select id="tmplSel">${[...new Set([tmpl,...opts])].filter(Boolean).map(t=>`<option${t===tmpl?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    <div><p class="sec-t">Parts</p><div class="tags">${(A.parts||[]).map(x=>`<span>${esc(x)}</span>`).join('')||'<span>None listed</span>'}</div></div>
+    <p class="hint">Materials and finishes are in the specifications above, where you can change them.</p></div>
+    <div><p class="sec-t">Dimensions found</p><table class="mini"><thead><tr><th>Item</th><th>Value</th><th>From</th></tr></thead><tbody>${(A.dims||[]).map(d=>`<tr><td>${esc(d.label)}</td><td class="n">${esc(both(d.value))}</td><td>${esc(d.source||'')}</td></tr>`).join('')||'<tr><td colspan="3">None found</td></tr>'}</tbody></table></div></div>`;
+  $('#assess').innerHTML=h;
+}
+/* ---------- render: decisions ---------- */
+function renderDecisions(force){
+  const p=cur();if(!p)return;const box=$('#decs');
+  if(!force&&box.contains(document.activeElement)&&document.activeElement.classList.contains('other'))return;
+  const ds=p.assess?.decisions||[];const st=decState(p);
+  $('#acceptAll').hidden=!st.open;
+  $('#decSub').textContent=!p.assess?'Questions the software couldn\'t settle from the sources. Answer them before the code is written.':st.n?`${st.done} of ${st.n} answered${st.open?' · code unlocks when all are answered':' · all set'}`:'Nothing unclear. You can generate the code.';
+  if(!p.assess){box.innerHTML='<div class="empty" style="padding:0">Run the assessment to see what needs your call.</div>';return}
+  if(!ds.length){box.innerHTML='<div class="empty" style="padding:0">No open decisions.</div>';return}
+  box.innerHTML=ds.map((d,i)=>{const isOther=d.answer&&!(d.options||[]).includes(d.answer);
+    return `<div class="dec ${d.answer?'done':'todo'}"><div class="q">${i+1}. ${esc(d.q)}</div>${d.why?`<div class="why">${esc(d.why)}</div>`:''}
+    <div class="opts" role="radiogroup" aria-label="${esc(d.q)}">${(d.options||[]).map(o=>`<label><input type="radio" name="dec${i}" data-dec="${i}" value="${esc(o)}"${d.answer===o?' checked':''}>${esc(o)}${o===d.guess?' <em>Suggested</em>':''}</label>`).join('')}
+    <input class="other" data-other="${i}" placeholder="Other…" value="${isOther?esc(d.answer):''}" aria-label="Other answer"></div></div>`}).join('');
+}
+/* ---------- render: code ---------- */
+function canGenerate(p){return p&&p.assess&&!decState(p).open&&TYPES[p.type]}
+function renderCode(){
+  const p=cur();if(!p)return;const pre=$('#code');
+  if(S.busy!=='code'){pre.textContent=p.code||(canGenerate(p)?'Ready. Click Generate code.':!p.assess?'Run the assessment first.':!TYPES[p.type]?'Pick what you\'re building first.':'Answer the open decisions first.');pre.classList.toggle('wait',!p.code)}
+  $('#genBtn').disabled=!S.sample||!canGenerate(p)||!!S.busy;$('#refBtn').disabled=!S.sample||!p.code||!!S.busy;$('#asBtn').disabled=!S.sample||!!S.busy;
+  const h=p.history||[];
+  $('#hist').innerHTML=h.length?'<span>Versions</span>'+h.map((v,i)=>`<button data-ver="${i}" class="${v.code===p.code?'cur':''}" title="${esc(v.note||'')}">${esc(new Date(v.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</button>`).join(''):'<span>Each generated or refined script is kept here (last 4).</span>';
+  $('#codeSub').textContent=p.codeAt?'Generated '+new Date(p.codeAt).toLocaleString()+' · run it in a new '+(p.template||'family')+' family':'One Python Script node. Builds the family from everything above.';
+  if(!S.sample)$('#codeSub').textContent='Assessment and code need this page opened in Claude.';
+}
+function render(force){
+  renderList();const p=cur();$('#pv').classList.toggle('none',!p);if(!p){renderHero();return}
+  const[c,t]=status(p);const chip=$('#chip');chip.className='chip '+c;chip.textContent=t;
+  if(force||document.activeElement!==$('#pname'))$('#pname').value=p.name;
+  document.querySelectorAll('input[name=otype]').forEach(r=>r.checked=r.value===p.type);
+  if(force){$('#delBtn').classList.remove('armed');$('#delBtn').textContent='Delete product';$('#clearBtn').classList.remove('armed');$('#clearBtn').textContent='Clear all fields'}
+  renderSources();renderSpec(force);renderAssess();renderDecisions(force);renderCode();
+}
+
+/* ---------- editing ---------- */
+let pend={},pt;
+function edit(a,b,v){const p=cur();if(!p)return;p[a]={...(p[a]||{}),[b]:v};pend.id=p.id;pend[a]={...(pend[a]||{}),[b]:v};
+  const fk=a+'-'+b;if((p.fsrc||{})[fk]!=='user'){p.fsrc={...p.fsrc,[fk]:'user'};pend.fsrc={...(pend.fsrc||{}),[fk]:'user'};const fe=document.getElementById('fx-'+fk);if(fe){fe.closest('.f')?.classList.remove('af');fe.closest('.f')?.querySelector('.auto')?.remove()}}
+  clearTimeout(pt);pt=setTimeout(flush,600);if(specSig(p)!==S.sig)renderSpec()}
+function flush(){clearTimeout(pt);if(!pend.id)return;const{id,...patch}=pend;pend={};if(Object.keys(patch).length)save(id,patch)}
+let mt;function editMats(fn,now){const p=cur();const m=JSON.parse(JSON.stringify(p.mats||[]));fn(m);p.mats=m;p.matsUser=true;clearTimeout(mt);const go=()=>save(p.id,{mats:m,matsUser:true});if(now){go();renderSpec(true)}else mt=setTimeout(go,600)}
+$('#spec').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.mat!==undefined){editMats(m=>{m[+t.dataset.mat][t.dataset.mk]=t.value});return}
+  if(t.dataset.mm){const n=parseFloat(t.value);const inch=isFinite(n)?String(Math.round(n/25.4*1000)/1000):'';const pair=document.getElementById('fx-'+t.dataset.mm.replace('.','-'));if(pair)pair.value=inch;const[a,b]=t.dataset.mm.split('.');edit(a,b,inch);return}
+  const k=t.dataset.k;if(!k)return;const[a,b]=k.split('.');
+  const mmEl=t.parentElement&&t.parentElement.querySelector('[data-mm]');if(mmEl)mmEl.value=mm(t.value);
+  edit(a,b,t.type==='checkbox'?t.checked:t.value)});
+$('#spec').addEventListener('focusout',e=>{if(e.target.matches('[data-k],[data-mm]'))setTimeout(()=>{flush();const p=cur();if(p&&!$('#spec').contains(document.activeElement))renderSpec(true)},700)});
+$('#spec').addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||e.target.type==='radio')flush()});
+$('#spec').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.cat')){if(d.open)S.open.add(d.dataset.cat);else S.open.delete(d.dataset.cat)}},true);
+$('#expAll').addEventListener('click',()=>{document.querySelectorAll('#spec details.cat').forEach(d=>{d.open=true;S.open.add(d.dataset.cat)})});
+$('#colAll').addEventListener('click',()=>{document.querySelectorAll('#spec details.cat').forEach(d=>{d.open=false;S.open.delete(d.dataset.cat)})});
+$('#spec').addEventListener('click',e=>{
+  const rv=e.target.closest('[data-rev]');if(rv){flush();const p=cur(),k=rv.dataset.rev,i=k.indexOf('-'),a=k.slice(0,i),b=k.slice(i+1);save(p.id,{[a]:{[b]:p.found[k]},fsrc:{[k]:'auto'}});renderSpec(true);toast('Reverted to the found value');return}
+  if(e.target.id==='addMat')editMats(m=>m.push({param:'New Material',parts:'',finish:'',color:'#cccccc'}),true);
+  const r=e.target.closest('[data-rmmat]');if(r)editMats(m=>m.splice(+r.dataset.rmmat,1),true)});
+let nt;$('#pname').addEventListener('input',e=>{const p=cur();p.name=e.target.value||'Untitled product';renderList();clearTimeout(nt);nt=setTimeout(()=>save(p.id,{name:p.name}),600)});
+$('#types').addEventListener('change',e=>{if(e.target.name!=='otype')return;flush();const p=cur();const T=TYPES[e.target.value];
+  const patch={type:e.target.value};if(p.template&&!T.templates.includes(p.template))patch.template='';save(p.id,patch);renderSpec(true)});
+
+$('#pick').addEventListener('change',e=>{flush();if(e.target.value==='__new'){createProduct().then(()=>$('#pname').select());return}if(e.target.value){S.sel=e.target.value;render(true)}});
+['browse2','browse3'].forEach(id=>$('#'+id).addEventListener('click',()=>$('#file').click()));
+$('#heroDots').addEventListener('click',e=>{const b=e.target.closest('[data-hi]');if(b){heroI=+b.dataset.hi;renderHero()}});
+$('#newBtn').addEventListener('click',()=>{flush();createProduct().then(()=>$('#pname').select())});
+$('#browse').addEventListener('click',()=>$('#file').click());
+$('#file').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;let id=S.sel;if(!id)id=await createProduct(fs[0].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' '));addFiles(fs,id)});
+$('#linkForm').addEventListener('submit',e=>{e.preventDefault();if(addLink($('#linkIn').value,S.sel))$('#linkIn').value=''});
+$('#srcs').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){const p=cur();return save(p.id,{sources:p.sources.filter(s=>s.id!==rm.dataset.rm),srcAt:Date.now()})}const v=e.target.closest('[data-view]');if(v)view(v.dataset.view)});
+$('#clearBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Click again to clear';setTimeout(()=>{b.classList.remove('armed');b.textContent='Clear all fields'},4000);return}
+  b.classList.remove('armed');b.textContent='Clear all fields';flush();const p=cur();
+  const f={};Object.keys(p.f||{}).forEach(k=>f[k]='');const fs={};Object.keys(p.fsrc||{}).forEach(k=>fs[k]='');
+  save(p.id,{f,light:{...blank().light},fsrc:fs,mats:[],matsUser:false,cleared:Date.now()});renderSpec(true);toast('Fields cleared. Use Revert under a field to bring back what was found, or assess again.')});
+$('#delBtn').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Click again to delete';setTimeout(()=>{b.classList.remove('armed');b.textContent='Delete product'},4000);return}
+  const p=cur();S.products=S.products.filter(x=>x.id!==p.id);S.sel=S.products[0]?.id||null;
+  if(S.db){try{await S.db.doc('products/'+p.id).delete()}catch(err){toast('Could not delete')}}else saveLocal();render(true)});
+$('#assess').addEventListener('change',e=>{if(e.target.id==='tmplSel'){const p=cur();save(p.id,{template:e.target.value})}});
+$('#assess').addEventListener('click',e=>{const b=e.target.closest('[data-switch]');if(b){const p=cur();save(p.id,{type:b.dataset.switch,template:p.assess.template||''});renderSpec(true)}});
+function answer(i,v){const p=cur();const A=JSON.parse(JSON.stringify(p.assess));A.decisions[i].answer=v;save(p.id,{assess:A})}
+$('#decs').addEventListener('change',e=>{if(e.target.dataset.dec!==undefined){answer(+e.target.dataset.dec,e.target.value);renderDecisions(true)}});
+let ot;$('#decs').addEventListener('input',e=>{const i=e.target.dataset.other;if(i===undefined)return;clearTimeout(ot);const v=e.target.value.trim();ot=setTimeout(()=>{if(v)answer(+i,v)},700)});
+$('#decs').addEventListener('focusout',e=>{if(e.target.classList.contains('other'))setTimeout(()=>renderDecisions(),50)});
+$('#acceptAll').addEventListener('click',()=>{const p=cur();const A=JSON.parse(JSON.stringify(p.assess));A.decisions.forEach(d=>{if(!d.answer)d.answer=d.guess||(d.options||[])[0]||'Use your best judgment'});save(p.id,{assess:A});renderDecisions(true)});
+
+/* drag & drop */
+['dragover','drop'].forEach(t=>window.addEventListener(t,e=>e.preventDefault()));
+function zone(el,getId,create,rowMode){
+  const tgt=e=>rowMode?e.target.closest('.prow'):el;
+  el.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();tgt(e)?.classList.add('over')});
+  el.addEventListener('dragleave',e=>{tgt(e)?.classList.remove('over')});
+  el.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));flush();fromTransfer(e.dataTransfer,getId(e),create)});
+}
+zone($('#tray'),()=>S.sel);zone($('#hero'),()=>S.sel||null,false);
+const named=fs=>fs.map((f,i)=>{if(!/^image\//.test(f.type)||(f.name&&!/^image\.(png|jpe?g|gif|webp)$/i.test(f.name)))return f;
+  const d=new Date(),ext=(f.type.split('/')[1]||'png').replace('jpeg','jpg');
+  return new File([f],`Pasted image ${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'}).replace(/:/g,'.')}${i?' ('+(i+1)+')':''}.${ext}`,{type:f.type})});
+const pb=$('#pastebox');
+pb.addEventListener('focus',()=>{$('#pasteHint').textContent='Ready: press Ctrl+V (Cmd+V on Mac)'});
+pb.addEventListener('blur',()=>{$('#pasteHint').textContent='Click here, then Ctrl+V'});
+pb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toast('Press Ctrl+V to paste the image')}});
+pb.addEventListener('paste',e=>{e.preventDefault();e.stopPropagation();
+  const files=named([...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type)||/pdf$/i.test(f.type)));
+  const txt=e.clipboardData?.getData('text')||'';
+  if(!files.length){if(/^https?:/i.test(txt.trim())){addLink(txt,S.sel);return}toast('No image on the clipboard. Copy an image or take a screenshot first.');return}
+  pb.classList.add('got');$('#pasteHint').textContent='Adding '+files.length+' image'+(files.length>1?'s':'')+'…';setTimeout(()=>pb.classList.remove('got'),1500);
+  flush();addFiles(files,S.sel).then(()=>{if(document.activeElement===pb)$('#pasteHint').textContent='Added. Paste another, or click away.'})});
+document.addEventListener('paste',e=>{
+  if(e.target.closest('input,textarea'))return;
+  const files=named([...(e.clipboardData?.files||[])]);const txt=e.clipboardData?.getData('text')||'';
+  if(!files.length&&!/^https?:/i.test(txt.trim()))return;e.preventDefault();
+  if(!S.sel)fromTransfer({files,getData:()=>txt},null,true);else if(files.length)addFiles(files,S.sel);else addLink(txt,S.sel);
+});
+
+/* viewer */
+async function view(sid){
+  const s=cur().sources.find(x=>x.id===sid);if(!s)return;
+  if(s.kind==='link'){if(/^https:\/\//i.test(s.url)){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.click()}else toast(s.url);return}
+  $('#mTitle').textContent=s.name;$('#mOpen').href=s.url;const mb=$('#mBody');$('#scrim').hidden=false;$('#mClose').focus();
+  if(s.kind==='image'){mb.innerHTML=`<img src="${esc(s.url)}" alt="${esc(s.name)}">`;return}
+  mb.innerHTML='<div class="empty">Rendering PDF…</div>';
+  try{const cs=await pdfPages(s.url,12,1100);mb.innerHTML='';cs.forEach(c=>{const i=new Image();i.src=c.toDataURL('image/jpeg',.88);mb.appendChild(i)})}
+  catch(e){mb.innerHTML='<div class="empty">Could not render this PDF here. Use Open.</div>'}
+}
+const closeM=()=>{$('#scrim').hidden=true;$('#mBody').innerHTML=''};
+$('#mClose').addEventListener('click',closeM);$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeM()});
+
+/* ---------- Claude: shared context ---------- */
+function fitImage(src,max){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.86)};i.onerror=no;i.src=src})}
+async function gatherImages(p){
+  const out=[],names=[];let ok=false;try{const l=await S.sample.limits();ok=!!(l&&l.images)}catch(e){}
+  if(!ok)return{out,names};
+  for(const s of p.sources||[]){if(out.length>=10)break;
+    try{if(s.kind==='image'){out.push(await fitImage(s.url,1400));names.push('photo "'+s.name+'"')}
+      if(s.kind==='pdf'){for(const c of await pdfPages(s.url,3,1400)){if(out.length>=10)break;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.86)));names.push('PDF page of "'+s.name+'"')}}}
+    catch(e){toast('Could not read '+s.name)}}
+  return{out,names};
+}
+function productText(p,forCode){
+  const T=TYPES[p.type];const f=p.f||{},L=p.light||{},fs=p.fsrc||{};
+  const val=(k,v)=>v===undefined||v===''?'not given':(!forCode&&fs[k]==='auto'?v+' (earlier estimate, re-check)':v);
+  const specs=T?T.fields.map(d=>`${d.l}: ${val('f-'+d.k,f[d.k])}`).join('; '):'not chosen';
+  let t=`Product name: ${p.name}\nObject type: ${T?T.label:'not chosen yet'}\nSpecifications (inches${forCode?'; final values to build to':''}): ${specs}\nUser notes: ${f.notes||'none'}\n`;
+  if(p.type==='lighting'){
+    t+=`Bulbs: ${L.bulbOn?`${L.count||1} x ${L.bulbType}${L.bulbType==='Custom size'?' ('+(L.bulbSize||'size not given')+')':''}, ${L.finish} glass${L.filament?', visible filament':''}, placement: ${L.place}${L.place==='Centered at height'?' '+(L.placeH||'?')+' in above shade bottom':''}${L.place==='Custom offsets'?' at '+(L.offsets||'?'):''}`:'no bulb geometry'}\n`;
+    const cm=canopyMode(L);
+    t+=`Canopy: ${cm==='shown'?`include the canopy as shown in the photos (match its profile and details), about ${L.cw||'?'} in diameter/width and ${L.ch||'?'} in high`:cm==='simple'?`simple ${L.shape} canopy, ${L.shape==='Round'?'diameter':'width'} ${L.cw||'?'} in${L.shape==='Rectangle'?', length '+(L.cl||'?')+' in':''}, height ${L.ch||'?'} in, plain flat-faced form`:'none: do not model a canopy'}\n`;
+    if(f.mount==='Pendant')t+=`Cord length: ${L.cordLen||36} in (instance parameter)\n`;
+  }
+  if(forCode&&(p.mats||[]).length)t+=`Materials and finishes (create exactly these family type material parameters, with these colours; apply each to the listed parts):\n${p.mats.map(m=>`- ${m.param}: ${m.parts||'parts as appropriate'}; finish ${m.finish||'as shown'}; colour ${m.color||'as shown'}`).join('\n')}\n`;
+  const links=(p.sources||[]).filter(s=>s.kind==='link').map(s=>s.url);
+  t+=`Product links (cannot be opened; naming hints only): ${links.join(', ')||'none'}\n`;
+  return t;
+}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('no JSON');return JSON.parse(t.slice(a,b+1))}
+function busy(kind,on){S.busy=on?kind:null;$('#stopBtn').hidden=!(on&&kind==='code');$('#asBtn').textContent=on&&kind==='assess'?'Assessing…':'Assess sources';renderCode()}
+function fail(e){if(e&&e.code==='not_granted'){S.sample=null;toast('Claude access was not allowed')}else if(e&&e.name==='AbortError')toast('Stopped');else toast(e&&e.code==='rate_limited'?'Busy - try again in a minute':'Something went wrong: '+(e&&(e.message||e.code)||'error'))}
+
+/* ---------- assessment ---------- */
+async function assess(){
+  const p=cur();if(!p||!S.sample)return;
+  if(!(p.sources||[]).length&&!p.f?.notes){toast('Add a PDF, image, link or notes first');return}
+  flush();const id=p.id;busy('assess',true);
+  $('#assess').innerHTML='<div class="empty" style="padding:0">Reading sources and looking at the product…</div>';
+  try{
+    const{out,names}=await gatherImages(p);
+    const prompt=`You assess a product so a Dynamo Python script can build it as a Revit family. Look closely at the attached images (${names.join('; ')||'none'}).
+${productText(p)}
+Object types and their allowed Revit family templates:
+${Object.entries(TYPES).map(([k,t])=>`- ${k} (${t.label}): ${t.templates.join(', ')}`).join('\n')}
+Return ONLY a JSON object, no prose, with exactly these keys:
+{"type":"one of lighting|furniture|decor","typeWhy":"short reason",
+"template":"one template from the allowed list for that type","templateWhy":"one sentence: why this template (hosting, category, light source)",
+"dims":[{"label":"Shade diameter","value":"14.2 in","source":"cut sheet p.1 | photo estimate | user"}],
+"materials":[{"param":"Wood Material","parts":"fitting, canopy, rim ring","finish":"dark walnut, satin","color":"#5a3622"}],
+"lighting":{"mount":"Pendant","bulbOn":true,"bulbType":"one of: ${BULBS.join(' | ')}","finish":"Clear|Frosted|Amber|Smoke","count":1,"place":"Auto from photos","canopy":"shown|simple|none","shape":"Round|Square|Rectangle","cw":"4.7","ch":"1","cordLen":"36"},
+"parts":["Shade","Frame ribs"],
+"fields":{"<field key>":"<suggested value>"},
+"notes":"Modeling notes for the person building the family: 3-6 short sentences on construction, profiles, joints, how parts connect, finishes and anything assumed for hidden sides.",
+"decisions":[{"q":"Question the sources leave unclear","why":"why it matters to the model","options":["2-4 short answers"],"guess":"the most likely option, exactly one of options"}]}
+Rules: dims cover every main part and say where each came from; prefer cut-sheet numbers. "fields" uses only these keys for the chosen type: ${p.type&&TYPES[p.type]?TYPES[p.type].fields.map(d=>d.k).join(', '):'(type not chosen; use keys of the type you pick: '+Object.entries(TYPES).map(([k,t])=>k+': '+t.fields.map(d=>d.k).join('/')).join('; ')+')'} with plain values (numbers in inches, select fields using one of their options${p.type==='lighting'?'; mount options: '+TYPES.lighting.fields[0].o.join(' / '):''}).
+Materials: list EVERY material the model needs, one row per finish, as a family material parameter name ending in "Material" (e.g. "Shade Material", "Frame Cord Material", "Rope Material", "Wood Material", "Bulb Material", "Canopy Material"), the parts using it, a short finish description and a hex colour sampled from the photos.
+"lighting": include only for lighting fixtures; fill every key from the sources (bulbOn true if a bulb is visible or specified; canopy "shown" when the photos show a canopy, cw/ch its diameter and height in inches; cordLen the visible drop for pendants). Omit "lighting" for other types.
+Decisions: 3 to 8 questions about things that change the geometry, materials or parameters and that the sources do not settle (hidden sides, counts, profiles, thicknesses, finishes, mounting, joinery). Never ask about anything the user already specified above. Keep each question under 20 words.`;
+    const r=await S.sample(prompt,{modelTier:'complex',images:out.length?out:undefined,cache:false});
+    const j=parseJSON(r.text);
+    const A={at:Date.now(),type:TYPES[j.type]?j.type:'',typeWhy:String(j.typeWhy||''),template:String(j.template||''),templateWhy:String(j.templateWhy||''),
+      dims:(j.dims||[]).slice(0,30).map(d=>({label:String(d.label||''),value:String(d.value||''),source:String(d.source||'')})),
+      materials:(j.materials||[]).slice(0,15).map(m=>({param:String(m.param||m.name||'Material'),parts:String(m.parts||m.description||''),finish:String(m.finish||''),color:/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#cccccc'})),
+      parts:(j.parts||[]).slice(0,30).map(String),
+      decisions:(j.decisions||[]).slice(0,10).map(d=>({q:String(d.q||''),why:String(d.why||''),options:(d.options||[]).slice(0,5).map(String),guess:String(d.guess||''),answer:''}))};
+    const live=S.products.find(x=>x.id===id);const patch={assess:A};
+    if(!live.type&&A.type)patch.type=A.type;
+    const type=patch.type||live.type;
+    const fs={...(live.fsrc||{})},mine=k=>fs[k]==='user',found={};
+    if(TYPES[type]){const nf={},keys=TYPES[type].fields.map(d=>d.k);const src={...(j.fields||{})};if(type==='lighting'&&j.lighting&&j.lighting.mount)src.mount=src.mount||j.lighting.mount;
+      if(j.notes)src.notes=String(j.notes);keys.push('notes');
+      for(const[k,v]of Object.entries(src))if(keys.includes(k)&&v!=null&&v!==''){found['f-'+k]=String(v);if(!mine('f-'+k)){nf[k]=String(v);fs['f-'+k]='auto'}}
+      if(Object.keys(nf).length)patch.f=nf}
+    if(type==='lighting'&&j.lighting&&typeof j.lighting==='object'){const LJ=j.lighting,nl={};
+      const put=(k,v,ok)=>{if(v===undefined||v===null||v==='')return;if(ok&&!ok.includes(v))return;found['light-'+k]=v;if(mine('light-'+k))return;nl[k]=v;fs['light-'+k]='auto'};
+      put('bulbOn',typeof LJ.bulbOn==='boolean'?LJ.bulbOn:undefined);put('bulbType',LJ.bulbType,BULBS);put('finish',LJ.finish,['Clear','Frosted','Amber','Smoke']);
+      put('count',LJ.count!=null?String(LJ.count):undefined);put('canopy',LJ.canopy,['shown','simple','none']);put('shape',LJ.shape,['Round','Square','Rectangle']);
+      ['cw','cl','ch','cordLen'].forEach(k=>put(k,LJ[k]!=null?String(LJ[k]):undefined));
+      if(Object.keys(nl).length)patch.light=nl}
+    patch.fsrc=fs;patch.found=found;
+    if(!live.matsUser||!(live.mats||[]).length)patch.mats=A.materials.map(m=>({...m}));
+    else{const have=new Set(live.mats.map(m=>m.param.toLowerCase()));const add=A.materials.filter(m=>!have.has(m.param.toLowerCase()));if(add.length)patch.mats=[...live.mats,...add]}
+    if(!live.template||!TYPES[type]?.templates.includes(live.template))patch.template=TYPES[type]?.templates.includes(A.template)?A.template:(TYPES[type]?.templates[0]||A.template);
+    busy('assess',false);save(id,patch);renderSpec(true);renderDecisions(true);
+    toast('Specifications filled in'+(A.decisions.length?' · '+A.decisions.length+(A.decisions.length>1?' decisions need':' decision needs')+' your call':''));
+  }catch(e){busy('assess',false);fail(e);renderAssess()}
+}
+$('#asBtn').addEventListener('click',assess);
+
+/* ---------- code generation ---------- */
+const RULES=`You write Python scripts that build a Revit family, to run in ONE Dynamo "Python Script" node opened from the Family Editor.
+Return ONLY one complete \`\`\`python code block. No text before or after it.
+Hard requirements:
+- Works on both Dynamo engines (CPython3 and IronPython2), Revit 2019-2026. No f-strings. No XYZ operators: use .Add .Subtract .Multiply .CrossProduct .Normalize.
+- Header: import clr, math, os; clr.AddReference('RevitAPI'); from Autodesk.Revit.DB import ...; clr.AddReference('RevitServices'); from RevitServices.Persistence import DocumentManager; from RevitServices.Transactions import TransactionManager; doc = DocumentManager.Instance.CurrentDBDocument; app = doc.Application.
+- Check doc.IsFamilyDocument; if not, set OUT to a message and stop.
+- All changes between TransactionManager.Instance.EnsureInTransaction(doc) and TransactionManager.Instance.TransactionTaskDone().
+- A SETTINGS block at the top: every key dimension as a named constant in inches with a comment; ft(x)=x/12.0. Put assumptions and the user's decisions as comments in the docstring.
+- Geometry with doc.FamilyCreate.NewExtrusion / NewRevolution / NewBlend / NewSweep. Profiles are CurveArrArray of closed loops; a full circle is two Arc halves (Arc.Create(center, r, a0, a1, xAxis, yAxis)); planes via Plane.CreateByNormalAndOrigin with fallback to app.Create.NewPlane; SketchPlane.Create(doc, plane). Profiles and revolution axes must lie in their sketch plane.
+- Model what the images and cut sheets show at real proportions. Use user specifications first, then cut-sheet numbers, then the assessment.
+- Materials: create or reuse named materials (Color, Transparency, Shininess, Smoothness). One family TYPE material parameter per finish (try GroupTypeId.Materials + SpecTypeId.Reference.Material; except fall back to BuiltInParameterGroup.PG_MATERIALS + ParameterType.Material); associate each form's MATERIAL_ID_PARAM; set values. If FamilyManager.CurrentType is None, create a type first.
+- Length parameters: try GroupTypeId.Geometry/Constraints + SpecTypeId.Length; except BuiltInParameterGroup.PG_GEOMETRY/PG_CONSTRAINTS + ParameterType.Length.
+- Small details (stitching, screws, wraps, filaments) visible only at Medium/Fine via FamilyElementVisibility(FamilyElementVisibilityType.Model).
+- Floor-standing items: origin at floor, centred. Wall-hosted: back face on the host face. Face-based: base on the host face.
+- Wrap optional API calls in try/except, append progress to a list LOG, and add a final "Manual steps:" line for anything the API cannot do. Finish with OUT = LOG.`;
+const LIGHT_RULES=`Lighting fixture rules:
+- The template's light source sits at the family origin. With one bulb (or no bulb), build the fixture so the lamp centre is at the origin. Set LightFamily (Autodesk.Revit.DB.Lighting): Point shape, a fitting distribution, InitialFluxIntensity(lumens), CustomInitialColor(kelvin), each in try/except.
+- Bulbs: use typical sizes (A19 2.4 dia x 4.3 L, G25 3.1 dia, G40 5.0 dia, ST64 2.5 dia x 5.5, BR30 3.75 dia x 5.3, PAR30 3.75 dia x 3.6, B11 1.4 dia x 3.8, T10 1.25 dia x 5.5 in) unless given. Glass material per finish (clear high transparency, frosted white low transparency, amber, smoke) on a type material parameter "Bulb Material". Optional filament: thin geometry, Fine only.
+- More than one bulb: build ONE bulb as a nested family: find the Lighting Fixture template by walking app.FamilyTemplatePath for "Lighting Fixture.rft"; fd = app.NewFamilyDocument(path); build the bulb in fd with its own Transaction (bulb centre at fd's origin, light settings, "Bulb Material" parameter); save to System.IO.Path.GetTempPath(); call TransactionManager.Instance.ForceCloseTransaction() before fd.LoadFamily(doc, options) (IFamilyLoadOptions class returning True); close fd; reopen with EnsureInTransaction; place each bulb with doc.FamilyCreate.NewFamilyInstance(point, symbol, Structure.StructuralType.NonStructural); associate the nested instance's "Bulb Material" to the host's "Bulb Material". Add a manual step to untick Light Source in the host's Family Category and Parameters.
+- Canopy: "as shown" = match the photographed canopy profile (revolve or stepped extrusions); "simple" = one plain extrusion of the given shape and size; "none" = no canopy. Either way its own type material parameter "Canopy Material" and type length parameter "Canopy Height".
+- Pendant cord: ONE round extrusion on a horizontal sketch plane at the top of the fixture body. Create INSTANCE length parameter "Cord Length" (set to the given length) and associate the cord's EXTRUSION_END_PARAM to it. Build the canopy from extrusions on the same sketch plane (an "as shown" canopy becomes a stack of stepped or tapered extrusions/blends so it can follow the cord): tie each one's EXTRUSION_START_PARAM / EXTRUSION_END_PARAM to INSTANCE length parameters whose formulas are based on "Cord Length" (e.g. "Canopy Top" = "Cord Length + Canopy Height") via fm.SetFormula. Canopy plan size stays a SETTINGS constant.
+- Wall sconce: the canopy is the wall backplate.`;
+function codePrompt(p,names){
+  const A=p.assess||{};const det=$('#detail').value;
+  return `${RULES}
+${p.type==='lighting'?LIGHT_RULES:''}
+
+Detail level: ${det==='simple'?'simple massing: main volumes only':det==='medium'?'medium: main forms plus visible frames and hardware':'high: everything visible in the images, at real proportions'}.
+Family template the user will start from: "${p.template||A.template}".
+${productText(p,true)}
+Assessment
+- Dimensions: ${(A.dims||[]).map(d=>d.label+' = '+d.value+' ('+d.source+')').join('; ')||'none'}
+- Parts: ${(A.parts||[]).join(', ')||'none'}
+User decisions (follow these exactly):
+${(A.decisions||[]).map((d,i)=>(i+1)+'. '+d.q+' -> '+d.answer).join('\n')||'none'}
+Attached images, in order: ${names.join('; ')||'none'}`;
+}
+function extract(t){const m=t.match(/```(?:python|py)?\s*\n([\s\S]*?)(?:```|$)/i);return(m?m[1]:t).replace(/\s+$/,'')+'\n'}
+let ac=null;
+async function generate(refine){
+  const p=cur();if(!p||!S.sample)return;
+  if(!refine&&!canGenerate(p)){toast('Assess and answer the open decisions first');return}
+  if(refine&&!p.code){toast('Generate code first');return}
+  flush();const id=p.id,pre=$('#code');ac=new AbortController();busy('code',true);pre.classList.add('wait');pre.textContent='Reading sources…';
+  try{
+    const{out,names}=await gatherImages(p);const first=codePrompt(p,names);
+    const input=refine?[{role:'user',content:first},{role:'assistant',content:'```python\n'+p.code+'```'},{role:'user',content:'Revise the script: '+refine+'\nKeep every requirement above. Return the complete script.'}]:first;
+    pre.textContent='Writing the Dynamo script…';
+    const r=await S.sample(input,{modelTier:'complex',signal:ac.signal,images:out.length?out:undefined,cache:false,onText:({text})=>{if(S.sel===id){pre.classList.remove('wait');pre.textContent=extract(text)}}});
+    const code=extract(r.text);if(r.truncated)toast('The script may be cut off. Try Refine: "continue"');
+    const live=S.products.find(x=>x.id===id);
+    busy('code',false);save(id,{code,codeAt:Date.now(),history:[{at:Date.now(),code,note:refine||'Generated'},...(live.history||[])].slice(0,4)});toast('Dynamo script ready');
+  }catch(e){busy('code',false);fail(e)}finally{ac=null;renderCode()}
+}
+$('#genBtn').addEventListener('click',()=>generate());
+$('#stopBtn').addEventListener('click',()=>ac&&ac.abort());
+$('#refForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#refIn').value.trim();if(t)generate(t).then(()=>$('#refIn').value='')});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(!b)return;const p=cur();save(p.id,{code:p.history[+b.dataset.ver].code});toast('Restored version')});
+$('#copyBtn').addEventListener('click',async()=>{if(!cur()?.code){toast('No code yet');return}
+  try{await navigator.clipboard.writeText(cur().code);toast('Copied - paste it into the Python Script node')}catch(e){const r=document.createRange();r.selectNodeContents($('#code'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected - press Ctrl+C')}});
+$('#dlBtn').addEventListener('click',async()=>{const p=cur();if(!p?.code)return toast('No code yet');
+  try{await S.dl.save({filename:(p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'family')+'_dynamo.py',data:p.code})}catch(e){toast('Download not saved')}});
+
+/* ---------- capabilities ---------- */
+function syncLabel(){if(S.db)setSync('on','Shared · saved for everyone');else setSync('warn','Local only · this browser')}
+loadLocal();S.sel=S.products[0]?.id||null;render(true);
+const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('sample').then(s=>{S.sample=s;renderCode()});
+use('downloads').then(d=>{S.dl=d;$('#dlBtn').hidden=!d});
+use('assets').then(a=>{S.assets=a});
+use('db').then(db=>{
+  if(!db){syncLabel();return}
+  S.db=db;let first=true;const timer=setTimeout(()=>setSync('warn','Can\'t reach saved products yet'),10000);
+  db.collection('products').orderBy('updated','desc').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(timer);
+    const local=S.products.filter(p=>(p.sources||[]).some(s=>s.local));
+    S.products=snap.docs.map(d=>{const v=JSON.parse(JSON.stringify(d.data()));const l=local.find(x=>x.id===d.id);if(l)v.sources=[...(v.sources||[]),...l.sources.filter(s=>s.local)];return{id:d.id,...blank(),...v}});
+    if(pend.id){const p=S.products.find(x=>x.id===pend.id);if(p)for(const k in pend)if(k!=='id')p[k]={...(p[k]||{}),...pend[k]}}
+    const force=first||!S.products.some(p=>p.id===S.sel);
+    if(force)S.sel=S.products.some(p=>p.id===S.sel)?S.sel:(S.products[0]?.id||null);
+    first=false;syncLabel();render(force);
+  },()=>{clearTimeout(timer);setSync('warn','Saved products unavailable')});
+});
+}
+</script>
+</body>
+</html>
